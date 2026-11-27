@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>パスワード耐久大会 - 管理者</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a15 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #ff4444, #ff8844);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #ff4444, #ff8844);
+            color: #fff;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-danger {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .teams-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .team-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.3s;
+        }
+        
+        .team-card.cracking {
+            border-color: #ff8844;
+            animation: pulse 1s infinite;
+        }
+        
+        .team-card.cracked {
+            border-color: #ff4444;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 136, 68, 0.4); }
+            50% { box-shadow: 0 0 20px 5px rgba(255, 136, 68, 0.2); }
+        }
+        
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .team-name {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        
+        .team-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-waiting {
+            background: rgba(255, 255, 255, 0.1);
+            color: #888;
+        }
+        
+        .status-cracking {
+            background: rgba(255, 136, 68, 0.2);
+            color: #ff8844;
+        }
+        
+        .status-cracked {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+        
+        .team-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        .team-info-item {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+        
+        .team-info-label {
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .team-info-value {
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+        }
+        
+        .team-info-value.password {
+            color: #ff4444;
+            font-weight: bold;
+        }
+        
+        .result-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .result-rating {
+            font-size: 1.5em;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #ff8844;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+        }
+        
+        .log-panel {
+            background: #000;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .log-time {
+            color: #888;
+        }
+        
+        .log-info {
+            color: #00d9ff;
+        }
+        
+        .log-success {
+            color: #00ff88;
+        }
+        
+        .log-warning {
+            color: #ff8844;
+        }
+        
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .ranking-table th,
+        .ranking-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .ranking-table th {
+            color: #888;
+            font-weight: normal;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        .rank-1 { color: #ffd700; }
+        .rank-2 { color: #c0c0c0; }
+        .rank-3 { color: #cd7f32; }
+        
+        .rating-stars {
+            color: #ff8844;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 12px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔓 パスワード耐久大会</h1>
+        <p class="subtitle">管理者コンソール</p>
+        
+        <div class="controls">
+            <button class="btn-primary" id="crackAllBtn" onclick="startCrackAll()">
+                🚀 全チーム解析開始
+            </button>
+            <button class="btn-secondary" onclick="loadTeams()">
+                🔄 更新
+            </button>
+            <button class="btn-danger" onclick="clearAllTeams()">
+                🗑️ 全データ削除
+            </button>
+        </div>
+        
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">📋 登録チーム</h2>
+            <div class="teams-grid" id="teamsGrid"></div>
+        </div>
+        
+        <div class="card" id="rankingCard" style="display: none;">
+            <h2 style="margin-bottom: 20px;">🏆 ランキング</h2>
+            <table class="ranking-table" id="rankingTable">
+                <thead>
+                    <tr>
+                        <th>順位</th>
+                        <th>チーム名</th>
+                        <th>耐久時間</th>
+                        <th>試行回数</th>
+                        <th>発見フェーズ</th>
+                        <th>評価</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">📜 ログ</h2>
+            <div class="log-panel" id="logPanel"></div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        let teams = [];
+        
+        socket.on('connect', () => {
+            addLog('info', 'サーバーに接続しました');
+        });
+        
+        socket.on('crack_start', (data) => {
+            addLog('warning', `解析開始: ${data.team}`);
+            updateTeamStatus(data.team, 'cracking');
+        });
+        
+        socket.on('crack_complete', (data) => {
+            addLog('success', `解析完了: ${data.team} → ${data.result.password} (${data.result.time_seconds.toFixed(3)}秒)`);
+            updateTeamResult(data.team, data.result);
+            loadTeams();
+        });
+        
+        socket.on('all_complete', (data) => {
+            addLog('success', '全チームの解析が完了しました');
+            document.getElementById('crackAllBtn').disabled = false;
+            showRanking();
+        });
+        
+        socket.on('error', (data) => {
+            addLog('warning', `エラー: ${data.message}`);
+        });
+        
+        function addLog(type, message) {
+            const panel = document.getElementById('logPanel');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${message}</span>`;
+            panel.appendChild(entry);
+            panel.scrollTop = panel.scrollHeight;
+        }
+        
+        async function loadTeams() {
+            try {
+                const response = await fetch('/api/teams?admin=true');
+                teams = await response.json();
+                renderTeams();
+            } catch (err) {
+                addLog('warning', 'チーム一覧の取得に失敗しました');
+            }
+        }
+        
+        function renderTeams() {
+            const grid = document.getElementById('teamsGrid');
+            
+            if (teams.length === 0) {
+                grid.innerHTML = '<p style="color: #888; text-align: center; grid-column: 1/-1;">登録チームがありません</p>';
+                return;
+            }
+            
+            grid.innerHTML = teams.map(team => {
+                const statusClass = team.cracked ? 'cracked' : 'waiting';
+                const statusText = team.cracked ? '解読済み' : '待機中';
+                
+                let resultHtml = '';
+                if (team.crack_result) {
+                    const rating = getRating(team.crack_result);
+                    resultHtml = `
+                        <div class="result-section">
+                            <div class="result-rating">${rating.stars}</div>
+                            <div class="result-stats">
+                                <div>
+                                    <div class="stat-value">${team.crack_result.time_seconds.toFixed(3)}s</div>
+                                    <div class="stat-label">解析時間</div>
+                                </div>
+                                <div>
+                                    <div class="stat-value">${formatNumber(team.crack_result.attempts)}</div>
+                                    <div class="stat-label">試行回数</div>
+                                </div>
+                                <div>
+                                    <div class="stat-value">${team.crack_result.phase}</div>
+                                    <div class="stat-label">フェーズ</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="team-card ${team.cracked ? 'cracked' : ''}" id="team-${escapeHtml(team.name)}">
+                        <div class="team-header">
+                            <div class="team-name">${escapeHtml(team.name)}</div>
+                            <div class="team-status status-${statusClass}">${statusText}</div>
+                        </div>
+                        <div class="team-info">
+                            <div class="team-info-item">
+                                <div class="team-info-label">パスワード</div>
+                                <div class="team-info-value password">${team.cracked ? team.password : '********'}</div>
+                            </div>
+                            <div class="team-info-item">
+                                <div class="team-info-label">マスク（リーク）</div>
+                                <div class="team-info-value">${team.mask}</div>
+                            </div>
+                        </div>
+                        ${resultHtml}
+                        <div class="actions">
+                            ${!team.cracked ? `<button class="btn-small btn-primary" onclick="startCrack('${escapeHtml(team.name)}')">解析</button>` : ''}
+                            <button class="btn-small btn-danger" onclick="deleteTeam('${escapeHtml(team.name)}')">削除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function getRating(result) {
+            if (result.phase === 'dictionary') {
+                return { stars: '★☆☆☆☆', text: '非常に弱い' };
+            } else if (result.phase === 'pattern') {
+                return { stars: '★★☆☆☆', text: '弱い' };
+            } else if (result.time_seconds < 1) {
+                return { stars: '★★★☆☆', text: '普通' };
+            } else if (result.time_seconds < 60) {
+                return { stars: '★★★★☆', text: '強い' };
+            } else {
+                return { stars: '★★★★★', text: '非常に強い' };
+            }
+        }
+        
+        function formatNumber(num) {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+        
+        function updateTeamStatus(teamName, status) {
+            const card = document.getElementById(`team-${teamName}`);
+            if (card) {
+                card.classList.remove('waiting', 'cracking', 'cracked');
+                card.classList.add(status);
+                const statusEl = card.querySelector('.team-status');
+                if (statusEl) {
+                    statusEl.className = `team-status status-${status}`;
+                    statusEl.textContent = status === 'cracking' ? '解析中...' : (status === 'cracked' ? '解読済み' : '待機中');
+                }
+            }
+        }
+        
+        function updateTeamResult(teamName, result) {
+            const team = teams.find(t => t.name === teamName);
+            if (team) {
+                team.cracked = true;
+                team.crack_result = result;
+            }
+        }
+        
+        function startCrack(teamName) {
+            socket.emit('start_crack', { team_name: teamName });
+        }
+        
+        function startCrackAll() {
+            document.getElementById('crackAllBtn').disabled = true;
+            socket.emit('start_crack_all');
+        }
+        
+        async function deleteTeam(teamName) {
+            if (!confirm(`${teamName} を削除しますか？`)) return;
+            
+            try {
+                await fetch(`/api/teams/${encodeURIComponent(teamName)}`, { method: 'DELETE' });
+                addLog('info', `${teamName} を削除しました`);
+                loadTeams();
+            } catch (err) {
+                addLog('warning', '削除に失敗しました');
+            }
+        }
+        
+        async function clearAllTeams() {
+            if (!confirm('全てのデータを削除しますか？この操作は取り消せません。')) return;
+            
+            try {
+                await fetch('/api/clear', { method: 'POST' });
+                addLog('info', '全データを削除しました');
+                loadTeams();
+                document.getElementById('rankingCard').style.display = 'none';
+            } catch (err) {
+                addLog('warning', '削除に失敗しました');
+            }
+        }
+        
+        function showRanking() {
+            const crackedTeams = teams.filter(t => t.cracked && t.crack_result);
+            if (crackedTeams.length === 0) return;
+            
+            // 耐久時間でソート（長い順）
+            crackedTeams.sort((a, b) => b.crack_result.time_seconds - a.crack_result.time_seconds);
+            
+            const tbody = document.querySelector('#rankingTable tbody');
+            tbody.innerHTML = crackedTeams.map((team, index) => {
+                const rating = getRating(team.crack_result);
+                const rankClass = index < 3 ? `rank-${index + 1}` : '';
+                
+                return `
+                    <tr>
+                        <td class="${rankClass}">${index + 1}位</td>
+                        <td>${escapeHtml(team.name)}</td>
+                        <td>${team.crack_result.time_seconds.toFixed(3)}秒</td>
+                        <td>${formatNumber(team.crack_result.attempts)}</td>
+                        <td>${team.crack_result.phase}</td>
+                        <td class="rating-stars">${rating.stars}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('rankingCard').style.display = 'block';
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 初回読み込み
+        loadTeams();
+    </script>
+</body>
+</html>

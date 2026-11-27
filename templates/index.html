@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>パスワード耐久大会 - 登録</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #00d9ff;
+        }
+        
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        
+        .password-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .password-info .mask {
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .rules {
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .rules h3 {
+            color: #00d9ff;
+            margin-bottom: 10px;
+        }
+        
+        .rules ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .rules li {
+            padding: 5px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .rules li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .message.success {
+            display: block;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+        }
+        
+        .message.error {
+            display: block;
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid #ff4444;
+            color: #ff4444;
+        }
+        
+        .teams-list {
+            margin-top: 30px;
+        }
+        
+        .teams-list h2 {
+            margin-bottom: 20px;
+            color: #00d9ff;
+        }
+        
+        .team-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .team-name {
+            font-weight: bold;
+        }
+        
+        .team-mask {
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+        }
+        
+        .team-status {
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .team-status.cracked {
+            color: #ff4444;
+        }
+        
+        .counter {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 20px 0;
+        }
+        
+        .counter-char {
+            width: 40px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+        }
+        
+        .counter-char.alpha {
+            border-color: #00d9ff;
+            color: #00d9ff;
+        }
+        
+        .counter-char.num {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 パスワード耐久大会</h1>
+        <p class="subtitle">君のパスワードはどこまで耐えられる？</p>
+        
+        <div class="card">
+            <div class="rules">
+                <h3>📋 ルール</h3>
+                <ul>
+                    <li>大会用に作った架空のパスワードとチーム名を使用してください。</li>
+                    <li>入力した値は大会の記録として保存され、解析結果に表示されます。</li>
+                    <li>半角英数字 8文字（大文字不可）</li>
+                    <li>英字(a-z)と数字(0-9)のみ使用可能</li>
+                    <li>どの位置が英字/数字かはリークされます</li>
+                    <li>辞書攻撃 → パターン攻撃 → 総当たり の順で解析</li>
+                </ul>
+            </div>
+            
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="teamName">チーム名 / 班名</label>
+                    <input type="text" id="teamName" placeholder="例: 1班、チームA" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">パスワード（8文字）</label>
+                    <input type="password" id="password" maxlength="8" placeholder="••••••••" autocomplete="new-password" required>
+                    <div class="password-info">
+                        <div class="counter" id="passwordCounter">
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                            <div class="counter-char">_</div>
+                        </div>
+                        <p>リーク情報（マスク）: <span class="mask" id="maskPreview">--------</span></p>
+                        <p style="font-size: 12px; margin-top: 5px;">
+                            <span style="color: #00d9ff;">■</span> 英字(a) 
+                            <span style="color: #00ff88;">■</span> 数字(n)
+                        </p>
+                    </div>
+                </div>
+                
+                <button type="submit" id="submitBtn">登録する</button>
+            </form>
+            
+            <div class="message" id="message"></div>
+        </div>
+        
+        <div class="teams-list card">
+            <h2>📊 登録チーム一覧</h2>
+            <div id="teamsList"></div>
+        </div>
+    </div>
+    
+    <script>
+        const passwordInput = document.getElementById('password');
+        const counter = document.getElementById('passwordCounter');
+        const maskPreview = document.getElementById('maskPreview');
+        const form = document.getElementById('registerForm');
+        const message = document.getElementById('message');
+        const teamsList = document.getElementById('teamsList');
+        
+        // パスワード入力のリアルタイム表示
+        passwordInput.addEventListener('input', function() {
+            const chars = this.value.split('');
+            const counterChars = counter.querySelectorAll('.counter-char');
+            let mask = '';
+            
+            counterChars.forEach((el, i) => {
+                if (chars[i]) {
+                    const c = chars[i];
+                    if (/[a-z]/.test(c)) {
+                        el.textContent = 'a';
+                        el.className = 'counter-char alpha';
+                        mask += 'a';
+                    } else if (/[0-9]/.test(c)) {
+                        el.textContent = 'n';
+                        el.className = 'counter-char num';
+                        mask += 'n';
+                    } else if (/[A-Z]/.test(c)) {
+                        el.textContent = '!';
+                        el.className = 'counter-char';
+                        el.style.borderColor = '#ff4444';
+                        el.style.color = '#ff4444';
+                        mask += '?';
+                    } else {
+                        el.textContent = '?';
+                        el.className = 'counter-char';
+                        mask += '?';
+                    }
+                } else {
+                    el.textContent = '_';
+                    el.className = 'counter-char';
+                    mask += '-';
+                }
+            });
+            
+            maskPreview.textContent = mask;
+        });
+        
+        // フォーム送信
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const teamName = document.getElementById('teamName').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ team_name: teamName, password: password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    message.className = 'message success';
+                    message.textContent = data.message;
+                    form.reset();
+                    passwordInput.dispatchEvent(new Event('input'));
+                    loadTeams();
+                } else {
+                    message.className = 'message error';
+                    message.textContent = data.error;
+                }
+            } catch (err) {
+                message.className = 'message error';
+                message.textContent = 'エラーが発生しました';
+            }
+        });
+        
+        // チーム一覧読み込み
+        async function loadTeams() {
+            try {
+                const response = await fetch('/api/teams');
+                const teams = await response.json();
+                
+                if (teams.length === 0) {
+                    teamsList.innerHTML = '<p style="color: #888; text-align: center;">まだ登録がありません</p>';
+                    return;
+                }
+                
+                teamsList.innerHTML = teams.map(team => `
+                    <div class="team-item">
+                        <div>
+                            <div class="team-name">${escapeHtml(team.name)}</div>
+                            <div class="team-mask">マスク: ${team.mask}</div>
+                        </div>
+                        <div class="team-status ${team.cracked ? 'cracked' : ''}">
+                            ${team.cracked ? '解読済み' : '待機中'}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load teams:', err);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 初回読み込み
+        loadTeams();
+        
+        // 定期更新
+        setInterval(loadTeams, 5000);
+    </script>
+</body>
+</html>
